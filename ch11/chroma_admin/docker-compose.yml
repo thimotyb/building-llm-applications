@@ -1,6 +1,12 @@
 services:
   chroma-admin:
-    image: fengzhichao/chromadb-admin:latest
+    # L'immagine pubblicata fengzhichao/chromadb-admin esiste solo per arm64 (Apple Silicon):
+    # sui PC x86_64 il container si ferma con "exec format error".
+    # Per questo si costruisce dal sorgente, per l'architettura della macchina
+    # (la prima build richiede qualche minuto e la rete per le dipendenze npm).
+    build: https://github.com/flanker/chromadb-admin.git#main
+    # Nome locale: con fengzhichao/chromadb-admin compose scaricherebbe di nuovo l'immagine arm64.
+    image: chromadb-admin-local
     ports:
       - "3001:3001"
     environment:

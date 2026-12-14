@@ -17,11 +17,28 @@ Dalla cartella principale del progetto (dove c'è `ch11`), esegui:
 In un altro terminale, esegui:
 ```bash
 cd ch11/chroma_admin
-docker compose up -d
+docker compose up -d --build
 ```
 
-Per installare docker compose:
-sudo apt install docker-compose-v2
+L'immagine viene costruita dal sorgente ([flanker/chromadb-admin](https://github.com/flanker/chromadb-admin)):
+quella pubblicata su Docker Hub esiste solo per arm64 (Mac Apple Silicon) e sui PC x86_64 il container
+si ferma subito con `exec format error`. La prima build richiede qualche minuto e la rete.
+
+#### Su Ubuntu nativo (senza Docker Desktop)
+Installa Docker, il plugin compose e quanto serve per la build da git:
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2 docker-buildx git
+sudo usermod -aG docker $USER   # per usare docker senza sudo
+newgrp docker                   # oppure esci e rientra nella sessione
+docker compose version          # verifica
+```
+
+Avvia inoltre il server Chroma con `--host 0.0.0.0`: di default ascolta solo su `localhost` e il container
+non riesce a raggiungerlo tramite `host.docker.internal`:
+```bash
+./ch11/env_ch11/bin/chroma run --host 0.0.0.0 --path ./ch11/vectorstore_db/ollama --port 8001
+```
 
 L'interfaccia sarà disponibile all'indirizzo: **http://localhost:3001**
 
@@ -59,5 +76,5 @@ Gli ID sono spesso degli UUID lunghi. Chroma li usa per evitare duplicati. Se ri
 ## Spegnimento
 Per fermare i contenitori:
 ```bash
-docker-compose down
+docker compose down
 ```
