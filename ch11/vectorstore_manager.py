@@ -1,13 +1,43 @@
 import os
+import re
 import asyncio
 from typing import Sequence
 from pathlib import Path
+from bs4 import BeautifulSoup
 from langchain_community.document_loaders import AsyncHtmlLoader
 from langchain_chroma import Chroma
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from llm_factory import get_embeddings_model, load_env
 
 ENV = load_env()
+
+# Elementi che non contengono testo utile: codice, stili, media e "cornice" della pagina.
+_NOISE_TAGS = ["script", "style", "noscript", "template", "iframe", "svg", "img",
+               "link", "meta", "nav", "header", "footer", "aside", "form"]
+# Parti di MediaWiki/WikiVoyage che non sono contenuto: link [modifica], note, box di navigazione, sommario.
+_NOISE_SELECTORS = [".mw-editsection", ".reference", ".references", ".navbox", ".noprint",
+                    ".mw-jump-link", "#toc", ".toc", ".catlinks", ".printfooter"]
+# Elementi dopo i quali andare a capo nel testo estratto.
+_BLOCK_TAGS = ["p", "div", "section", "li", "dt", "dd", "tr", "br", "table",
+               "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "pre"]
+
+
+def html_to_text(html: str) -> str:
+    """Turn a WikiVoyage HTML page into plain text: no tags, JavaScript, CSS or site menus."""
+    soup = BeautifulSoup(html, "lxml")
+    # Se c'è, partiamo dal corpo dell'articolo (#mw-content-text) e ignoriamo il resto della pagina.
+    root = soup.select_one("#mw-content-text") or soup.body or soup
+    for tag in root.find_all(_NOISE_TAGS):
+        tag.decompose()
+    for node in root.select(", ".join(_NOISE_SELECTORS)):
+        node.decompose()
+    # A capo solo dopo i blocchi (paragrafi, titoli, voci di elenco), così i link dentro una
+    # frase non la spezzano; poi togliamo spazi e righe vuote in eccesso.
+    for block in root.find_all(_BLOCK_TAGS):
+        block.append("\n")
+    text = root.get_text()
+    lines = (re.sub(r"\s+", " ", line).strip() for line in text.splitlines())
+    return "\n".join(line for line in lines if line)
 
 def get_vectorstore_path() -> str:
     """Return the path to the persistent vector store for the embedding provider."""
@@ -34,13 +64,11 @@ async def build_vectorstore(destinations: Sequence[str]) -> Chroma:
     print("🌐 Downloading destination pages ...")
     docs = await loader.aload()
 
-    # Pulizia: rimuoviamo stringhe Base64 e dati binari che sporcano l'output
-    import re
+    # Pulizia: dall'HTML grezzo teniamo solo il testo dell'articolo, prima del chunking.
+    # Così negli embedding non finiscono tag, JavaScript, CSS e menu del sito.
     for doc in docs:
-        # Rimuove stringhe base64 lunghe (spesso immagini o icone)
-        doc.page_content = re.sub(r'data:image/[^;]+;base64,[^"\'\s]+', '[image]', doc.page_content)
-        # Rimuove stringhe che sembrano base64 molto lunghe (>100 caratteri)
-        doc.page_content = re.sub(r'[A-Za-z0-9+/]{100,}', '[data]', doc.page_content)
+        doc.page_content = html_to_text(doc.page_content)
+    docs = [d for d in docs if d.page_content]  # scarta le pagine rimaste vuote
 
     splitter = RecursiveCharacterTextSplitter(chunk_size=1024, chunk_overlap=128)
     chunks = sum([splitter.split_documents([d]) for d in docs], [])
