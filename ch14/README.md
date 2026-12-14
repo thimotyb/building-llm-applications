@@ -92,6 +92,27 @@ LLM_PROVIDER=ollama OLLAMA_MODEL=gemma4:e4b JUDGE_PROVIDER=deepseek .venv/bin/py
 The human is asked only when the judge is uncertain (0.3 < p < 0.7) or the iteration budget is exhausted.
 A strong worker passes in one iteration; use a small local worker to show the repair loop.
 
+### Saving the generated code
+
+The loop keeps the candidate code in memory: the harness writes it to a temporary directory that is deleted
+after each run, so no file is left behind unless you pass `--out FILE`. The starter
+`case_retry/payment_retry.py` is never overwritten.
+
+```bash
+# agentic_loop.py: writes the final code of the run, whether it was accepted or stopped (check status= in the output)
+LLM_PROVIDER=deepseek .venv/bin/python agentic_loop.py --human ask --out generated_payment_retry.py
+
+# demo_live.py: writes the code only if it was accepted
+.venv/bin/python demo_live.py --mode replay --out generated_payment_retry.py
+LLM_PROVIDER=deepseek .venv/bin/python demo_live.py --mode live --out generated_payment_retry.py --log run.log
+```
+
+The parent directory of `FILE` must already exist. To check the saved file again outside the loop:
+
+```bash
+.venv/bin/python -c "from pathlib import Path; from harness import run_harness; r = run_harness(Path('generated_payment_retry.py').read_text()); print(f'passed={r.passed} tests={r.tests_run} failures={r.failures} static={r.static_violations}')"
+```
+
 ## Jev judge
 
 ```bash
