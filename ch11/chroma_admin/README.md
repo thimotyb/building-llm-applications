@@ -20,6 +20,9 @@ cd ch11/chroma_admin
 docker compose up -d
 ```
 
+Per installare docker compose:
+sudo apt install docker-compose-v2
+
 L'interfaccia sarà disponibile all'indirizzo: **http://localhost:3001**
 
 ### Parametri di Connessione
