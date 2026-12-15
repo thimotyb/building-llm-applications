@@ -189,4 +189,7 @@ if __name__ == "__main__":
         host="127.0.0.1",
         port=8021,
         path="/weather-mcp-server",
+        # The tool keeps no session state. Without this, recent anyio versions log a
+        # harmless ClosedResourceError each time a client closes its session.
+        stateless_http=True,
     )

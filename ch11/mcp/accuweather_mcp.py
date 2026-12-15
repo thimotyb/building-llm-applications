@@ -79,7 +79,8 @@ async def get_weather_conditions(location: str) -> Dict:
 if __name__ == "__main__":
     mcp.run(transport="streamable-http", #L
         host="127.0.0.1", 
-        port=8020, path="/accu-mcp-server")
+        port=8020, path="/accu-mcp-server",
+        stateless_http=True) #M
     
 #A - Load environment variables from the project root .env file
 #B - Initialize FastMCP
@@ -93,3 +94,4 @@ if __name__ == "__main__":
 #J - Format current conditions
 #K - Return structured content
 #L - Run MCP server
+#M - No session state is needed; avoids harmless ClosedResourceError logs when clients disconnect
