@@ -232,6 +232,29 @@ ch11/.venv/bin/python ch11/main_07_01.py
 
 Use only one of the two servers at a time, since both would use port 8020.
 
+## Step 07.02: the same agent with Open-Meteo
+
+`main_07_02.py` is the same agent as `main_07_01.py`, but it connects to the
+Open-Meteo MCP server on its default address, so no weather API key is needed:
+
+```text
+http://127.0.0.1:8021/weather-mcp-server
+```
+
+From the repository root, start the server in one terminal:
+
+```bash
+ch11/.venv/bin/python ch11/mcp_open_meteo/open_meteo_mcp.py
+```
+
+Then run the agent in a second terminal:
+
+```bash
+ch11/.venv/bin/python ch11/main_07_02.py
+```
+
+The server uses port 8021, so it can run alongside the AccuWeather server.
+
 ## Setting up the SQLite Database for Hotel Booking
 
 To use the hotel booking features, you need to create and populate a SQLite database with hotel and room offer data.
